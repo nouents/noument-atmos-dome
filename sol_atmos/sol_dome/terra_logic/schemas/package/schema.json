@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "domepack.package.manifest.v1",
+  "title": "dome pack snapshot manifest",
+  "description": "Contract for records/package/<instance>/manifest.yaml. One schema serves every instance: the pack id identifies an instance, it does not name a new record kind. Derived from the eighteen fields present in all eight manifests composed between 2026-06-24 and 2026-08-02, and from the writer in sol_atmos/sol_dome/do.py.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "id", "type", "track", "slug", "pack", "status", "canonical",
+    "content_hash", "authored_at", "authored_by", "source_authority",
+    "canon_issued_id", "topology", "install_target", "manifest_files"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^DOME-PKG[0-9]{3,}(-candidate-[0-9a-f]+)?$"
+    },
+    "type": {
+      "const": "package",
+      "description": "The RECORD KIND. This field, not the folder name, routes the instance to records/package/."
+    },
+    "track": { "const": "DOME-PKG" },
+    "slug": { "type": "string", "minLength": 1 },
+    "pack": {
+      "enum": ["domepack", "dome_pack"],
+      "description": "DRIFT RECORDED, NOT HIDDEN: the eight historical manifests carry BOTH spellings. Both are admitted because both exist and the schema must describe reality; a const would have failed real records that were validly composed. The drift itself is a defect owed a separate fix -- collapsing it here by rejecting history would destroy the evidence of it."
+    },
+    "status": { "enum": ["canonical", "candidate"] },
+    "canonical": { "type": "boolean" },
+    "canon_issued_id": { "type": "string", "minLength": 1 },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "sha256 over the composed inventory; the integrity anchor a vendored instance is checked against."
+    },
+    "authored_at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T" },
+    "authored_by": { "type": "string", "minLength": 1 },
+    "source_authority": { "type": "string", "minLength": 1 },
+    "topology": { "type": "string", "minLength": 1 },
+    "canonical_instance_home": { "type": ["string", "null"] },
+    "artifact_store": { "type": ["string", "null"] },
+    "install_target": { "type": "string", "minLength": 1 },
+    "manifest_files": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+    "manifest_summary": { "type": "object" }
+  }
+}

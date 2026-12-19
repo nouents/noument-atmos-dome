@@ -1,0 +1,118 @@
+{
+  "COMPONENT_COLLECTIONS": {
+    "domes": "sol_atmos/sol_dome/domes",
+    "pkg": "sol_atmos/sol_dome/terra_data/records/packs",
+    "records": "sol_atmos/sol_dome/terra_data/records",
+    "schemas": "sol_atmos/sol_dome/terra_logic/schemas",
+    "scripts": "sol_atmos/sol_dome/scripts",
+    "tests": "sol_atmos/sol_dome/terra_logic/tests"
+  },
+  "DOMES_REL_PATH": "sol_atmos/sol_dome/domes",
+  "DOME_DO_REL_PATH": "sol_atmos/sol_dome/terra_logic/do.py",
+  "DOME_META_REL_PATH": "sol_atmos/sol_dome/terra_logic/meta.json",
+  "DOME_REL_PATH": "sol_atmos/sol_dome",
+  "RECORDS_REL_PATH": "sol_atmos/sol_dome/terra_data/records",
+  "RECORDS_REL_PATHS": [
+    "sol_atmos/sol_dome/terra_data/records"
+  ],
+  "SCHEMAS_REL_PATH": "sol_atmos/sol_dome/terra_logic/schemas",
+  "SCRIPTS_REL_PATH": "sol_atmos/sol_dome/scripts",
+  "TESTS_REL_PATH": "sol_atmos/sol_dome/terra_logic/tests",
+  "canon_update_basis": "source_mtime_utc",
+  "canon_updated_at": "2026-06-12T23:42:35Z",
+  "concept": "dome",
+  "dimension": "atmos",
+  "dome_mode": "source_folder",
+  "entrypoint": "terra_logic/do.py",
+  "entrypoint_shape": {
+    "authority": "sol_atmos/sol_dome/terra_logic/do.py",
+    "compatibility_entrypoint": null,
+    "shim_required": false,
+    "status": "j070_noument_self_basis_wave",
+    "version": "source_folder_v3"
+  },
+  "facets": {
+    "data": "terra_data",
+    "logic": "terra_logic"
+  },
+  "folder": "sol_dome",
+  "meta_allows_nested_do": true,
+  "owner": "noument (custody, operator ruling 2026-07-29; source authority + contract transferred from doment, operator ruling 2026-09-01, DEC090)",
+  "pattern": "^(_do\\.py|_meta\\.yaml|README\\.md|.*\\.json|.*\\.yaml|.*\\.md)$",
+  "pkg_stamp": {
+    "canonical_id": "DOME-PKG006 (issued by noument bound to the addendum hash; minted 2026-07-10 under --expect_content_hash guard, exact match; DOME-PKG005 = honest burn #2, hooks successor was absent)",
+    "flip": "2026-07-10 flip act: edges pair-atomic -> sol_atmos/sol_xsolpack/scripts; framework leg = sol_atmos/sol_dome/terra_logic/pkg per-ment via entanglement",
+    "sealed_candidate": "449a34298966a80633e82edcca90d57f5126ee2c016fff49d953ce576edab03d",
+    "staged_from": "DOME-PKG004",
+    "stamped_at": "2026-07-10",
+    "surgery": "N160 (sol_dome_es dissolved: 18 members re-homed incl hooks/ addendum, 5 shims removed, organ archived 20260710T142602Z; battery: env-clean chain + organ-dead + real-dome provenance-asserted + bare-env solar scan + live dispatch shape from dome.hooks.runner + compile clean)"
+  },
+  "previous_shape": {
+    "entrypoint": "sol_atmos/sol_dome_pack_es/_do.py",
+    "meta": "sol_atmos/sol_dome_pack_es/_meta.yaml",
+    "source": "sol_atmos/sol_dome_pack_es"
+  },
+  "product_surface": {
+    "declared": "N159 design-of-record (noument 899335a48, operator-ruled 2026-07-10): the live framework product lives at pkg/dome/ under its IMPORT NAME (one entangled copy, fleet-wide); records/ stay sealed versions; version identity = meta stamp at compose/restore (request d); precedent: sol_canon matrix/ logic-facet",
+    "facet": "a",
+    "git": "runtime residue ignored by ratified rule; sealed records tracked; compose excludes _logs/_tmp/__pycache__",
+    "supersedes": "instances_policy (rejected in design-of-record: measured pointer-drift)",
+    "surface": "terra_data/records/packs"
+  },
+  "record_collection": "records",
+  "schema": "j050.dome-entrypoint-shape-pilot.v1",
+  "shape_version": "facet_folder_v4",
+  "source_authority": "noument (canon tree; canon_matrix atmos=canon; operator rulings 2026-07-29 and 2026-09-01, DEC090)",
+  "authored_by": "doment until 2026-07-29 (T2003, HANDOFF condition 1); her source authority and contract moved to noument (DEC090)",
+  "scenarios": [
+    "sol <ment>/atmos/dome/do.help",
+    "sol <ment>/atmos/dome/do.list",
+    "sol <ment>/atmos/dome/do.print",
+    "sol <ment>/atmos/dome/do.scenarios",
+    "sol <ment>/atmos/dome/dome.test",
+    "sol <ment>/atmos/dome/pkg.seal",
+    "sol <ment>/atmos/dome/pkg.status",
+    "sol <ment>/atmos/dome/pkg.verify",
+    "sol <ment>/atmos/dome/sentence.cost"
+  ],
+  "scenario_inventory_source": "do.scenarios measured live by common/projection project.dome.catalog at 2026-11-13T01:15:33Z (commit 69d07a00e)",
+  "terra_data": {
+    "default": "ensued"
+  },
+  "operability": {
+    "interpreter": {
+      "python": ">=3.10"
+    },
+    "requires": [
+      "yaml"
+    ],
+    "deps": [],
+    "env": {
+      "PYTHONPATH": [
+        "sol_atmos/sol_dome/terra_logic/pkg"
+      ]
+    },
+    "scenarios": [
+      {
+        "name": "do.help",
+        "argv": [
+          "sol_atmos/sol_dome/terra_logic/do.py",
+          "-x",
+          "do.help",
+          "--format=json"
+        ],
+        "expect_exit": 0
+      },
+      {
+        "name": "do.scenarios",
+        "argv": [
+          "sol_atmos/sol_dome/terra_logic/do.py",
+          "-x",
+          "do.scenarios",
+          "--format=json"
+        ],
+        "expect_exit": 0
+      }
+    ]
+  }
+}

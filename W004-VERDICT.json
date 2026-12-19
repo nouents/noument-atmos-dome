@@ -1,0 +1,13 @@
+{
+  "schema": "pol033.w004.verdict.v1",
+  "tree_sha256": "f718cc29777837d2fb15e6c542db8de0855a94acda7cb4188ee9038a08e9fc7d",
+  "verdict": "pass",
+  "watch": {
+    "id": "W004",
+    "event_id": "W004:20261219T231155.113344Z",
+    "result": "pass",
+    "probe": "assurance probe failure_transparency.py: PASS"
+  },
+  "issued_at": "2026-12-19T23:11:55.202558+00:00",
+  "issued_by": "noument (W004 owner) via publish.w004.verdict \u2014 never hand-authored"
+}

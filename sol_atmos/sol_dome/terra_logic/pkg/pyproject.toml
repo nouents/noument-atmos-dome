@@ -1,0 +1,56 @@
+# Packaging metadata for the `dome` framework (T3168, 2026-09-03).
+#
+# WHAT THIS IS FOR, and what it is NOT for.
+#
+# It does NOT establish portability. Measured 2026-09-03: with the site-packages
+# .pth neutralised, the launcher still resolved `dome` from the entangled source
+# and ran correctly from a mentspace root, from a deep subdirectory, from a
+# sister's tree, and from outside any mentspace. _sol_cmd._ensure_dome_importable
+# has been bootstrapping the framework from the tree all along. A bare clone
+# already works through `sol`; nothing here is load-bearing for that.
+#
+# What it IS for: the framework had NO declared version while 98 domes declared
+# a dependency on it (`# requires: dome>=2.0`), and 46 sisters resolve it through
+# an entanglement symlink. An artifact that many things depend on should have a
+# version you can name and a metadata record you can query.
+#
+# INSTALL MODE IS CONSTRAINED, not a preference. DEC091 (operator-ratified
+# 2026-09-01) sets the topology to entangled-source-live with install_target
+# "none": ONE source, no per-member materialization, "resurrection is a
+# violation". A NON-EDITABLE install would copy the package into site-packages,
+# creating exactly such a second materialization -- and dome.paths.solar_dir()
+# already documents that it returns None from a site-packages install, so a
+# copied install silently loses solar-root resolution. Therefore:
+#
+#     pip install -e .        <- the only sanctioned mode: a path binding to the
+#                                one entangled source, generated and versioned
+#                                instead of a hand-written .pth line
+#     pip install .           <- DO NOT. Copies the framework, violates DEC091,
+#                                and breaks solar_dir().
+#
+# The editable install is a convenience for bare `python3 -c "import dome"` and
+# for the few files that import the framework outside the launcher. It is an
+# optimisation, never the mechanism.
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dome"
+description = "The framework every NOUS dome inherits from: Kernel, Dome, SelfDome, DomainDome, and the entrypoint resolver."
+readme = "dome/README.md"
+requires-python = ">=3.10"
+dynamic = ["version"]
+# J179 W0 (contract C4): the located runtime reads YAML (canon matrix, shape contracts); the class tier needs nothing.
+dependencies = ["pyyaml"]
+
+[tool.setuptools.dynamic]
+# Single source of truth: dome/__init__.py:__version__
+version = {attr = "dome.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["dome*"]
+# tests are substrate-adjacent (ONT065) and _tmp is scratch; neither ships.
+exclude = ["dome.tests*", "dome._tmp*"]

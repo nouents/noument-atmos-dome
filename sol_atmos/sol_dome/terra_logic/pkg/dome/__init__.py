@@ -1722,7 +1722,7 @@ class Kernel:
 
         T10579: with no read_only passed, the alias states its target's -- an alias is the same verb under another
         name. The default used to be True and the target's was never read, so an alias of a writer was served
-        read_only=True next to the consent gate T5673 copies (raeschent, 2026-11-04: Papyrus's docscan aliases).
+        read_only=True next to the consent gate T5673 copies (raeschent, 2026-11-04: the aliases of one product).
         """
         if target_name not in self._scenes:
             raise KeyError(f"Alias target is not registered: {target_name}")
@@ -2836,7 +2836,13 @@ def _sentence_belt(dome_file: str, verb: str, fallback: str) -> str:
     return f"{fallback}/{verb}" if fallback else verb
 
 
-_SENTENCE_WITHHELD = ("secret", "token", "password", "passphrase", "api_key", "apikey")
+_SENTENCE_WITHHELD = ("secret", "token", "password", "passphrase", "passwd", "api_key", "apikey", "private_key", "cookie")
+
+
+def _sentence_withholds(name: str) -> bool:
+    """Whether a prop of this name carries a credential. `otp` counts as a word of its own, not inside another."""
+    said = name.lower().replace("-", "_")
+    return any(w in said for w in _SENTENCE_WITHHELD) or "otp" in said.split("_")
 
 
 def _sentence_said_verb(argv) -> str:
@@ -2854,8 +2860,8 @@ def _sentence_props(argv, verb: str):
     """The props as said: argv without the verb selector (-x <verb>, --scenario <verb>, --scenario=<verb>), each token
     cut at SENTENCE_PROP_CAP characters, with the cut ones listed by index and length. A prop whose NAME holds a
     credential word keeps its name and loses its value, which is replaced by its length: a ledger on disk must not
-    become a second copy of what argv carried for one process."""
-    props, capped, toks, k, dropped = [], [], [str(t) for t in argv], 0, False
+    become a second copy of what argv carried for one process. Both forms lose it, --name=value and --name value."""
+    props, capped, toks, k, dropped, withhold = [], [], [str(t) for t in argv], 0, False, False
     while k < len(toks):
         t = toks[k]
         if not dropped and t in ("-x", "--scenario") and k + 1 < len(toks) and toks[k + 1] == verb:
@@ -2864,10 +2870,14 @@ def _sentence_props(argv, verb: str):
         if not dropped and t == f"--scenario={verb}":
             dropped, k = True, k + 1
             continue
-        if t.startswith("--") and "=" in t:
-            name, value = t.split("=", 1)
-            if any(w in name.lower() for w in _SENTENCE_WITHHELD):
+        if t.startswith("--"):
+            name, eq, value = t.partition("=")
+            named = _sentence_withholds(name)
+            if eq and named:
                 t = f"{name}=<withheld:{len(value)} chars>"
+            withhold = named and not eq
+        elif withhold:
+            t, withhold = f"<withheld:{len(t)} chars>", False
         if len(t) > SENTENCE_PROP_CAP:
             capped.append({"index": len(props), "len": len(t)})
             t = t[:SENTENCE_PROP_CAP]

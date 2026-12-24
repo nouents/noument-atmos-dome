@@ -47,7 +47,7 @@ DEFAULT_RECEIPTS = _DOME_ROOT / "terra_data/records/package/formulation-runs"
 # declared here and never used -- removed.
 _TOOL019 = _DOME_ROOT / "terra_logic" / "scripts" / "formulation" / "TOOL019-condition-audit.py"
 _CENSUS = _HERE.parent / "formulation_census.py"
-_PY = sys.executable or "/opt/homebrew/bin/python3"
+_PY = sys.executable or "python3"
 
 
 def _sha256(path: Path) -> str:

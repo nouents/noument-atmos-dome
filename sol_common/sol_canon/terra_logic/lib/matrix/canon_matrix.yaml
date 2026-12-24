@@ -1,0 +1,11 @@
+# Generated for this publication: the names of the dimensions, which the framework asks for.
+# The full matrix belongs to the NOUMENTS workspace and is not published.
+dimensions:
+- atmos
+- common
+- mind
+- work
+- domain
+- bodig
+retired_dimensions:
+- basis

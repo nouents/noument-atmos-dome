@@ -554,112 +554,6 @@ class _Handlers:
         release["path"] = str(path)
         return release
 
-    def _load_release_record(self, root: Path) -> Dict[str, Any]:
-        path = self._release_dir(root) / "release.json"
-        if not path.is_file():
-            raise FileNotFoundError(f"prepare record not found: {path}")
-        release = json.loads(path.read_text(encoding="utf-8"))
-        release["path"] = str(path)
-        return release
-
-    def _validate_release_current(self, root: Path, release: Dict[str, Any]) -> List[str]:
-        errors: List[str] = []
-        if release.get("schema") != "dome.public.release.v1":
-            errors.append("unsupported release schema")
-        if release.get("status") != "ready":
-            errors.append(f"release status is {release.get('status')!r}, not 'ready'")
-        commit = self._source_commit()
-        if self._source_public_dirty():
-            errors.append("public source files changed since last commit")
-        if release.get("source_public_dirty"):
-            errors.append("prepare record was created with dirty public source files")
-        if release.get("source_commit") != commit:
-            errors.append("source commit changed since prepare")
-        surface_hash = self._public_surface_hash(root)
-        if release.get("surface_hash") != surface_hash:
-            errors.append("public surface hash changed since prepare")
-        scan = self._scan_public_surface(root)
-        if not scan.get("ok"):
-            errors.append("public surface scan is no longer clean")
-        reviews = release.get("reviews", {})
-        if not reviews.get("ok"):
-            errors.append("review gate is not complete")
-        return errors
-
-    def _run_git(self, args: List[str], cwd: Path) -> Dict[str, Any]:
-        proc = subprocess.run(
-            args,
-            cwd=str(cwd),
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
-        return {
-            "cmd": " ".join(args),
-            "returncode": proc.returncode,
-            "stdout": proc.stdout.strip(),
-            "stderr": proc.stderr.strip(),
-            "ok": proc.returncode == 0,
-        }
-
-    def _publish_public_surface(
-        self,
-        root: Path,
-        branch: str,
-        commit_message: str,
-        dry_run: bool,
-        push: bool,
-        human_approved: bool,
-        remote: str,
-        remote_url: str,
-    ) -> Dict[str, Any]:
-        release = self._load_release_record(root)
-        errors = self._validate_release_current(root, release)
-        commands = [
-            f"git -C {root} init",
-            f"git -C {root} checkout -B {branch}",
-            f"git -C {root} add {' '.join(self.PUBLIC_INCLUDE)}",
-            f"git -C {root} commit -m {commit_message!r}",
-        ]
-        if push:
-            if not human_approved:
-                errors.append("--push requires --human_approved")
-            if not remote_url:
-                errors.append("--push requires --remote_url for the staged package repo")
-            commands.extend([
-                f"git -C {root} remote remove {remote} || true",
-                f"git -C {root} remote add {remote} {remote_url}",
-                f"git -C {root} push {remote} {branch}",
-            ])
-
-        if errors:
-            return {"ok": False, "stage": "gate", "errors": errors, "commands": commands, "release": release}
-        if dry_run:
-            return {"ok": True, "stage": "dry-run", "commands": commands, "release": release}
-
-        results = []
-        results.append(self._run_git(["git", "init"], root))
-        results.append(self._run_git(["git", "checkout", "-B", branch], root))
-        results.append(self._run_git(["git", "add", *self.PUBLIC_INCLUDE], root))
-        results.append(self._run_git([
-            "git", "-c", "user.name=doment", "-c", "user.email=doment@users.noreply.github.com",
-            "commit", "-m", commit_message,
-        ], root))
-        if not results[-1]["ok"] and "nothing to commit" in (results[-1]["stdout"] + results[-1]["stderr"]):
-            results[-1]["ok"] = True
-            results[-1]["nothing_to_commit"] = True
-
-        if push:
-            results.append(self._run_git(["git", "remote", "remove", remote], root))
-            if not results[-1]["ok"] and "No such remote" in results[-1]["stderr"]:
-                results[-1]["ok"] = True
-            results.append(self._run_git(["git", "remote", "add", remote, remote_url], root))
-            results.append(self._run_git(["git", "push", remote, branch], root))
-
-        ok = all(item.get("ok") for item in results)
-        stage = "complete" if ok else "git"
-        return {"ok": ok, "stage": stage, "commands": commands, "results": results, "release": release}
-
     def _run_public_proof(self, root: Path) -> Dict[str, Any]:
         scan = self._scan_public_surface(root)
         if not scan["ok"]:
@@ -1345,58 +1239,12 @@ if __name__ == "__main__":
             "ready": release["status"] == "ready",
             "release": release,
             "required_reviewers": list(self.PUBLIC_REVIEWERS),
-            "next": (
-                f"python sol_domain/dome_pkg/sol_dome_do.py -x pkg.public.publish --out_dir={root} "
-                "--branch=public-package --dry_run"
-            ),
+            # One door to a public repository (RSK0095, POL033): this dome prepares a package and pushes nothing.
+            "next": "publication goes through sol noument/common/cgit/publish.run (POL033, W1250), never from here",
         }
         if data["ready"]:
             return Results.ok("public package prepared and reviewer-approved", data=data)
         return Results.fail("public package prepared; reviewer GO evidence incomplete", data=data)
-
-    async def handle_public_publish(self, app):
-        """Publish a prepared package-only surface; push requires human approval."""
-        out_dir = getattr(app.config, "out_dir", "") or self._public_out_default()
-        root = Path(out_dir).expanduser()
-        branch = getattr(app.config, "branch", "") or "public-package"
-        commit_message = getattr(app.config, "commit_message", "") or "Publish dome package surface"
-        dry_run = bool(getattr(app.config, "dry_run", False))
-        push = bool(getattr(app.config, "push", False))
-        human_approved = bool(getattr(app.config, "human_approved", False))
-        remote = getattr(app.config, "remote", "") or "origin"
-        remote_url = getattr(app.config, "remote_url", "") or ""
-
-        try:
-            result = self._publish_public_surface(
-                root=root,
-                branch=branch,
-                commit_message=commit_message,
-                dry_run=dry_run,
-                push=push,
-                human_approved=human_approved,
-                remote=remote,
-                remote_url=remote_url,
-            )
-        except Exception as exc:
-            return Results.fail(str(exc))
-        if result["ok"]:
-            return Results.ok(f"public package publish {result['stage']}", data=result)
-        return Results.fail(f"public package publish blocked at {result.get('stage')}", data=result)
-
-    async def handle_public_branch(self, app):
-        """Return the non-pushing command sequence for a package-only branch."""
-        out_dir = getattr(app.config, "out_dir", "") or self._public_out_default()
-        branch = getattr(app.config, "branch", "") or "public-package"
-        commands = [
-            f"python sol_domain/dome_pkg/sol_dome_do.py -x pkg.public.prepare --out_dir={out_dir} --force",
-            "collect archer, archer-anti, sekker, and sekker-anti GO JSON files",
-            f"python sol_domain/dome_pkg/sol_dome_do.py -x pkg.public.prepare --out_dir={out_dir}",
-            f"python sol_domain/dome_pkg/sol_dome_do.py -x pkg.public.publish --out_dir={out_dir} --branch={branch} --dry_run",
-            "after human approval only: add --push --human_approved --remote_url=<url>",
-        ]
-        data = {"branch": branch, "out_dir": out_dir, "commands": commands}
-        self.logger.info("\n".join(commands))
-        return Results.ok("package-only branch recipe", data=data)
 
 
 class DomeDome(Dome):
@@ -1448,11 +1296,6 @@ class DomeDome(Dome):
                           "Stage if needed, scan, build, install, and import the public package")
         self.add_scenario("pkg.public.prepare", self.handlers.handle_public_prepare,
                           "Prepare supervised package-only release evidence with Archer/Sekker gates")
-        self.add_scenario("pkg.public.publish", self.handlers.handle_public_publish,
-                          "Publish a prepared package-only surface; push requires human approval")
-        self.add_scenario("pkg.public.branch", self.handlers.handle_public_branch,
-                          "Show non-pushing commands for a package-only publication branch",
-                          read_only=True)
 
         # ─── cli.* — CLI launcher management ──────────────────────────
         # Lazy import: works both as a package (``from dome.bootstrap
@@ -1510,13 +1353,7 @@ class DomeDome(Dome):
         self.add_arg("force", {"type": "bool", "default": False, "help": "Overwrite existing self dome"})
         self.add_arg("dry_run", {"type": "bool", "default": False, "help": "Print generated code without writing, or dry-run the install/uninstall"})
         self.add_arg("out_dir", {"type": "string", "default": "", "help": "Output directory for pkg.public.* scenarios (default: the mentspace's _tmp/dome-public-surface)"})
-        self.add_arg("branch", {"type": "string", "default": "public-package", "help": "Package-only branch name for pkg.public.branch"})
         self.add_arg("review_dir", {"type": "string", "default": "", "help": "Directory containing reviewer GO JSON files for pkg.public.prepare"})
-        self.add_arg("commit_message", {"type": "string", "default": "Publish dome package surface", "help": "Commit message for pkg.public.publish"})
-        self.add_arg("remote", {"type": "string", "default": "origin", "help": "Git remote name for pkg.public.publish --push"})
-        self.add_arg("remote_url", {"type": "string", "default": "", "help": "Git remote URL for pkg.public.publish --push"})
-        self.add_arg("push", {"type": "bool", "default": False, "help": "Push the package branch after local publish gates pass"})
-        self.add_arg("human_approved", {"type": "bool", "default": False, "help": "Required with --push to confirm human publication approval"})
 
 
 # ============================== MAIN ==============================

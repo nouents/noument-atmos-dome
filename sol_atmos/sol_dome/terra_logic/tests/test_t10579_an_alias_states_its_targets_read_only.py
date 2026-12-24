@@ -3,8 +3,8 @@
 MEASURED 2026-11-04 ~02:00Z by raeschent (msg-20261104-015748-raeschent-14cb), confirmed by noument in the code:
 add_scenario_alias declared `read_only: bool = True` and passed that default to add_scenario, never reading the
 target's read_only; T5673 then copied the target's consent attributes. So every alias of a writer was served
-read_only=True together with consent 'yapply' -- in Papyrus, docscan.deploy, docscan.serve, docscan.stats and
-docscan.verify.usecase, whose targets serve read_only=False. A reader that routes by read_only (sol_read against
+read_only=True together with consent 'yapply' -- in one product, four verbs
+that deploy, serve or verify, whose targets serve read_only=False. A reader that routes by read_only (sol_read against
 sol_act) is told a writer reads.
 
 THE RULE these pin: with no read_only passed, the alias scene's read_only is its target's; a caller that passes one
